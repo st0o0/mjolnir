@@ -12,7 +12,7 @@ RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} go build \
     -ldflags="-s -w -X main.version=${VERSION}" \
     -o /mjolnir ./cmd/mjolnir
 
-FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+FROM alpine:3.25@sha256:69447917796609cfd4bc55d0e4989e311549510ca3c5ee4eb768e25dce5f78bc
 LABEL org.opencontainers.image.title="mjolnir" \
       org.opencontainers.image.description="Modern NUT UPS monitoring container with Prometheus metrics" \
       org.opencontainers.image.source="https://github.com/st0o0/mjolnir" \
