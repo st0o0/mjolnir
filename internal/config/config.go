@@ -2,7 +2,7 @@ package config
 
 import (
 	"fmt"
-	"log"
+	"log/slog"
 	"os"
 	"regexp"
 	"sort"
@@ -36,6 +36,8 @@ type Config struct {
 	Users    []UserConfig
 	Listen   string
 	MaxAge   string
+	RunDir   string
+	LocalDir string
 }
 
 var (
@@ -45,8 +47,10 @@ var (
 
 func Load() (*Config, error) {
 	cfg := &Config{
-		Listen: envOr("NUT_LISTEN", "0.0.0.0"),
-		MaxAge: envOr("NUT_MAXAGE", "15"),
+		Listen:   envOr("NUT_LISTEN", "0.0.0.0"),
+		MaxAge:   envOr("NUT_MAXAGE", "15"),
+		RunDir:   "/run/nut",
+		LocalDir: "/etc/nut/local",
 	}
 
 	indices := discoverUPSIndices()
@@ -76,7 +80,7 @@ func Load() (*Config, error) {
 	}
 	cfg.Users = users
 
-	log.Printf("[mjolnir] loaded %d UPS unit(s), %d user(s)", len(cfg.UPSUnits), len(cfg.Users))
+	slog.Info("loaded config", "ups_units", len(cfg.UPSUnits), "users", len(cfg.Users))
 	return cfg, nil
 }
 
@@ -85,7 +89,7 @@ func loadUsers() ([]UserConfig, error) {
 
 	if len(userIndices) > 0 {
 		if hasLegacyUserVars() {
-			log.Printf("[mjolnir] WARNING: NUT_USER_<n>_* vars found, ignoring legacy NUT_USER/NUT_PASSWORD/NUT_SERVER")
+			slog.Warn("NUT_USER_<n>_* vars found, ignoring legacy NUT_USER/NUT_PASSWORD/NUT_SERVER")
 		}
 		return loadIndexedUsers(userIndices)
 	}
@@ -179,7 +183,7 @@ func resolveUserPassword(idx int, user *UserConfig) (string, error) {
 		data, err := os.ReadFile(fmt.Sprintf("/run/secrets/%s", user.SecretName))
 		if err == nil {
 			if pw := strings.TrimSpace(string(data)); pw != "" {
-				log.Printf("[mjolnir] user %q password loaded from Docker secret %s", user.Name, user.SecretName)
+				slog.Info("password loaded from Docker secret", "user", user.Name, "secret", user.SecretName)
 				return pw, nil
 			}
 		}
@@ -189,7 +193,7 @@ func resolveUserPassword(idx int, user *UserConfig) (string, error) {
 	data, err := os.ReadFile(fmt.Sprintf("/run/secrets/%s", conventionSecret))
 	if err == nil {
 		if pw := strings.TrimSpace(string(data)); pw != "" {
-			log.Printf("[mjolnir] user %q password loaded from Docker secret %s", user.Name, conventionSecret)
+			slog.Info("password loaded from Docker secret", "user", user.Name, "secret", conventionSecret)
 			return pw, nil
 		}
 	}
@@ -208,7 +212,7 @@ func resolveLegacyPassword(secretName string) string {
 	if err == nil {
 		pw := strings.TrimSpace(string(data))
 		if pw != "" {
-			log.Printf("[mjolnir] password loaded from Docker secret %s", secretName)
+			slog.Info("password loaded from Docker secret", "secret", secretName)
 			return pw
 		}
 	}
@@ -217,7 +221,7 @@ func resolveLegacyPassword(secretName string) string {
 		return pw
 	}
 
-	log.Printf("[mjolnir] WARNING: using default password, set NUT_PASSWORD or mount a Docker secret")
+	slog.Warn("using default password, set NUT_PASSWORD or mount a Docker secret")
 	return "changeme"
 }
 

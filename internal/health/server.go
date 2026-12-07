@@ -3,11 +3,12 @@ package health
 import (
 	"context"
 	"encoding/json"
-	"log"
+	"log/slog"
 	"net"
 	"net/http"
 	"sync/atomic"
 
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/st0o0/mjolnir/internal/nut"
 )
@@ -18,20 +19,22 @@ type Server struct {
 	upsNames    []string
 	diagnostics *DiagnosticsStore
 	ready       atomic.Bool
+	logger      *slog.Logger
 }
 
-func NewServer(addr string, querier nut.Querier, upsNames []string, diagnostics *DiagnosticsStore) *Server {
+func NewServer(addr string, querier nut.Querier, upsNames []string, diagnostics *DiagnosticsStore, gatherer prometheus.Gatherer, logger *slog.Logger) *Server {
 	s := &Server{
 		querier:     querier,
 		upsNames:    upsNames,
 		diagnostics: diagnostics,
+		logger:      logger,
 	}
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/healthz", s.handleHealthz)
 	mux.HandleFunc("/readyz", s.handleReadyz)
 	mux.HandleFunc("/diagnostics", s.handleDiagnostics)
-	mux.Handle("/metrics", promhttp.Handler())
+	mux.Handle("/metrics", promhttp.HandlerFor(gatherer, promhttp.HandlerOpts{}))
 
 	s.httpServer = &http.Server{
 		Addr:    addr,
@@ -47,11 +50,11 @@ func (s *Server) Start() error {
 		return err
 	}
 
-	log.Printf("[mjolnir] health server listening on %s", s.httpServer.Addr)
+	s.logger.Info("health server listening", "addr", s.httpServer.Addr)
 
 	go func() {
 		if err := s.httpServer.Serve(ln); err != nil && err != http.ErrServerClosed {
-			log.Printf("[mjolnir] health server error: %v", err)
+			s.logger.Error("health server error", "error", err)
 		}
 	}()
 

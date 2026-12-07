@@ -3,7 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
-	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
@@ -17,6 +17,23 @@ import (
 )
 
 var version = "dev"
+
+type loopServer interface {
+	SetReady()
+	Stop(ctx context.Context) error
+}
+
+type loopManager interface {
+	Stop()
+}
+
+type loopClient interface {
+	Close() error
+}
+
+type loopCollector interface {
+	Run(ctx context.Context)
+}
 
 func main() {
 	if len(os.Args) > 1 {
@@ -33,24 +50,24 @@ func main() {
 }
 
 func run() int {
-	log.Printf("[mjolnir] starting mjolnir %s", version)
+	logger := slog.New(slog.NewTextHandler(os.Stderr, nil))
+	slog.SetDefault(logger)
+
+	logger.Info("starting mjolnir", "version", version)
 
 	cfg, err := config.Load()
 	if err != nil {
-		log.Printf("[mjolnir] config error: %v", err)
+		logger.Error("config error", "error", err)
 		return 1
 	}
 
-	runDir := "/run/nut"
-	localDir := "/etc/nut/local"
-
-	if err := config.Generate(cfg, runDir, localDir); err != nil {
-		log.Printf("[mjolnir] config generation error: %v", err)
+	if err := config.Generate(cfg, cfg.RunDir, cfg.LocalDir); err != nil {
+		logger.Error("config generation error", "error", err)
 		return 1
 	}
 
-	if err := config.FixOwnership(runDir); err != nil {
-		log.Printf("[mjolnir] ownership error: %v", err)
+	if err := config.FixOwnership(cfg.RunDir); err != nil {
+		logger.Error("ownership error", "error", err)
 		return 1
 	}
 
@@ -59,18 +76,20 @@ func run() int {
 		upsNames[i] = u.Name
 	}
 
-	mgr := nut.NewManager(runDir)
+	mgr := nut.NewManager(cfg.RunDir, logger)
 	if err := mgr.Start(); err != nil {
-		log.Printf("[mjolnir] daemon start error: %v", err)
+		logger.Error("daemon start error", "error", err)
 		return 1
 	}
 
 	nutClient := nut.Dial("localhost:3493")
 
+	reg := prometheus.NewRegistry()
+
 	diagnostics := health.NewDiagnosticsStore()
-	srv := health.NewServer(":9550", nutClient, upsNames, diagnostics)
+	srv := health.NewServer(":9550", nutClient, upsNames, diagnostics, reg, logger)
 	if err := srv.Start(); err != nil {
-		log.Printf("[mjolnir] health server error: %v", err)
+		logger.Error("health server error", "error", err)
 		mgr.Stop()
 		return 1
 	}
@@ -78,22 +97,30 @@ func run() int {
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGTERM, syscall.SIGINT)
 	defer cancel()
 
-	writer := health.NewMetricWriter(prometheus.DefaultRegisterer)
-	collector := health.NewCollector(nutClient, writer, diagnostics, upsNames, 15*time.Second)
+	writer, err := health.NewMetricWriter(reg, logger)
+	if err != nil {
+		logger.Error("metric writer error", "error", err)
+		nutClient.Close()
+		mgr.Stop()
+		_ = srv.Stop(context.Background())
+		return 1
+	}
+	collector := health.NewCollector(nutClient, writer, diagnostics, upsNames, 15*time.Second, logger)
+	runLoop(ctx, srv, mgr, nutClient, collector)
+	return 0
+}
+
+func runLoop(ctx context.Context, srv loopServer, mgr loopManager, client loopClient, collector loopCollector) {
 	go collector.Run(ctx)
 
 	srv.SetReady()
-	log.Printf("[mjolnir] ready")
+	slog.Info("ready")
 
 	<-ctx.Done()
 
-	nutClient.Close()
+	_ = srv.Stop(context.Background())
 	mgr.Stop()
-	shutdownCtx, shutdownCancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer shutdownCancel()
-	_ = srv.Stop(shutdownCtx)
-
-	return 0
+	_ = client.Close()
 }
 
 func runHealthcheck() int {

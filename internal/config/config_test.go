@@ -257,6 +257,7 @@ func TestActionsCaseInsensitive(t *testing.T) {
 }
 
 func TestParseExtra(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		input string
 		want  map[string]string

@@ -1,6 +1,8 @@
 package health
 
 import (
+	"io"
+	"log/slog"
 	"strings"
 	"testing"
 
@@ -8,13 +10,22 @@ import (
 	"github.com/prometheus/client_golang/prometheus/testutil"
 )
 
+func nopLogger() *slog.Logger {
+	return slog.New(slog.NewTextHandler(io.Discard, nil))
+}
+
 func newTestWriter(t *testing.T) (*MetricWriter, *prometheus.Registry) {
 	t.Helper()
 	reg := prometheus.NewRegistry()
-	return NewMetricWriter(reg), reg
+	w, err := NewMetricWriter(reg, nopLogger())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return w, reg
 }
 
 func TestVarToMetricName(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		input string
 		want  string
@@ -35,6 +46,7 @@ func TestVarToMetricName(t *testing.T) {
 }
 
 func TestStatusFlags(t *testing.T) {
+	t.Parallel()
 	w, reg := newTestWriter(t)
 
 	w.Write("myups", map[string]string{
@@ -68,6 +80,7 @@ func TestStatusFlags(t *testing.T) {
 }
 
 func TestStatusFlagsOnBattery(t *testing.T) {
+	t.Parallel()
 	w, _ := newTestWriter(t)
 
 	w.Write("myups", map[string]string{
@@ -89,6 +102,7 @@ func TestStatusFlagsOnBattery(t *testing.T) {
 }
 
 func TestStatusFlagsMissingStatus(t *testing.T) {
+	t.Parallel()
 	w, _ := newTestWriter(t)
 
 	w.Write("myups", map[string]string{
@@ -104,6 +118,7 @@ func TestStatusFlagsMissingStatus(t *testing.T) {
 }
 
 func TestDeviceInfo(t *testing.T) {
+	t.Parallel()
 	w, reg := newTestWriter(t)
 
 	w.Write("myups", map[string]string{
@@ -128,6 +143,7 @@ func TestDeviceInfo(t *testing.T) {
 }
 
 func TestDeviceInfoPartial(t *testing.T) {
+	t.Parallel()
 	w, _ := newTestWriter(t)
 
 	w.Write("myups", map[string]string{
@@ -141,6 +157,7 @@ func TestDeviceInfoPartial(t *testing.T) {
 }
 
 func TestDynamicGauges(t *testing.T) {
+	t.Parallel()
 	w, reg := newTestWriter(t)
 
 	w.Write("myups", map[string]string{
@@ -192,6 +209,7 @@ func TestDynamicGauges(t *testing.T) {
 }
 
 func TestDynamicGaugesNewVarOnLaterPoll(t *testing.T) {
+	t.Parallel()
 	w, _ := newTestWriter(t)
 
 	w.Write("myups", map[string]string{
@@ -218,6 +236,7 @@ func TestDynamicGaugesNewVarOnLaterPoll(t *testing.T) {
 }
 
 func TestScrapeError(t *testing.T) {
+	t.Parallel()
 	w, _ := newTestWriter(t)
 
 	w.SetError("myups")
@@ -234,6 +253,7 @@ func TestScrapeError(t *testing.T) {
 }
 
 func TestWriteMultiUPS(t *testing.T) {
+	t.Parallel()
 	w, _ := newTestWriter(t)
 
 	w.Write("ups1", map[string]string{
@@ -270,6 +290,7 @@ func TestWriteMultiUPS(t *testing.T) {
 }
 
 func TestWriteRealisticNUTOutput(t *testing.T) {
+	t.Parallel()
 	w, reg := newTestWriter(t)
 
 	vars := map[string]string{

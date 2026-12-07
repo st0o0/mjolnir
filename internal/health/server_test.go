@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/st0o0/mjolnir/internal/nut"
 )
 
@@ -25,7 +26,8 @@ func (m *mockQuerier) ListVars(upsName string) (map[string]string, error) {
 }
 
 func TestHealthzNoUPS(t *testing.T) {
-	s := NewServer(":0", &mockQuerier{}, nil, NewDiagnosticsStore())
+	t.Parallel()
+	s := NewServer(":0", &mockQuerier{}, nil, NewDiagnosticsStore(), prometheus.NewRegistry(), nopLogger())
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/healthz", nil)
@@ -49,12 +51,13 @@ func TestHealthzNoUPS(t *testing.T) {
 }
 
 func TestHealthzHealthy(t *testing.T) {
+	t.Parallel()
 	q := &mockQuerier{
 		vars: map[string]map[string]string{
 			"ecoflow": {"ups.status": "OL", "battery.charge": "100"},
 		},
 	}
-	s := NewServer(":0", q, []string{"ecoflow"}, NewDiagnosticsStore())
+	s := NewServer(":0", q, []string{"ecoflow"}, NewDiagnosticsStore(), prometheus.NewRegistry(), nopLogger())
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/healthz", nil)
@@ -75,10 +78,11 @@ func TestHealthzHealthy(t *testing.T) {
 }
 
 func TestHealthzUnhealthy(t *testing.T) {
+	t.Parallel()
 	q := &mockQuerier{
 		vars: map[string]map[string]string{},
 	}
-	s := NewServer(":0", q, []string{"missing"}, NewDiagnosticsStore())
+	s := NewServer(":0", q, []string{"missing"}, NewDiagnosticsStore(), prometheus.NewRegistry(), nopLogger())
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/healthz", nil)
@@ -90,7 +94,8 @@ func TestHealthzUnhealthy(t *testing.T) {
 }
 
 func TestReadyzNotReady(t *testing.T) {
-	s := NewServer(":0", &mockQuerier{}, []string{"ups1"}, NewDiagnosticsStore())
+	t.Parallel()
+	s := NewServer(":0", &mockQuerier{}, []string{"ups1"}, NewDiagnosticsStore(), prometheus.NewRegistry(), nopLogger())
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/readyz", nil)
@@ -111,7 +116,8 @@ func TestReadyzNotReady(t *testing.T) {
 }
 
 func TestReadyzReady(t *testing.T) {
-	s := NewServer(":0", &mockQuerier{}, []string{"ups1"}, NewDiagnosticsStore())
+	t.Parallel()
+	s := NewServer(":0", &mockQuerier{}, []string{"ups1"}, NewDiagnosticsStore(), prometheus.NewRegistry(), nopLogger())
 	s.SetReady()
 
 	rec := httptest.NewRecorder()
@@ -133,8 +139,9 @@ func TestReadyzReady(t *testing.T) {
 }
 
 func TestDiagnosticsEmpty(t *testing.T) {
+	t.Parallel()
 	ds := NewDiagnosticsStore()
-	s := NewServer(":0", &mockQuerier{}, []string{"ups1"}, ds)
+	s := NewServer(":0", &mockQuerier{}, []string{"ups1"}, ds, prometheus.NewRegistry(), nopLogger())
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/diagnostics", nil)
@@ -154,6 +161,7 @@ func TestDiagnosticsEmpty(t *testing.T) {
 }
 
 func TestDiagnosticsWithData(t *testing.T) {
+	t.Parallel()
 	ds := NewDiagnosticsStore()
 	ds.Update("myups", map[string]string{
 		"battery.charge":  "100",
@@ -164,7 +172,7 @@ func TestDiagnosticsWithData(t *testing.T) {
 		"ups.firmware":    "FW:2.0",
 	})
 
-	s := NewServer(":0", &mockQuerier{}, []string{"myups"}, ds)
+	s := NewServer(":0", &mockQuerier{}, []string{"myups"}, ds, prometheus.NewRegistry(), nopLogger())
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/diagnostics", nil)
@@ -207,12 +215,13 @@ func TestDiagnosticsWithData(t *testing.T) {
 }
 
 func TestDiagnosticsUnhandledVariable(t *testing.T) {
+	t.Parallel()
 	ds := NewDiagnosticsStore()
 	ds.Update("myups", map[string]string{
 		"experimental.ups.foo": "bar",
 	})
 
-	s := NewServer(":0", &mockQuerier{}, []string{"myups"}, ds)
+	s := NewServer(":0", &mockQuerier{}, []string{"myups"}, ds, prometheus.NewRegistry(), nopLogger())
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/diagnostics", nil)
@@ -233,11 +242,12 @@ func TestDiagnosticsUnhandledVariable(t *testing.T) {
 }
 
 func TestDiagnosticsMultipleUPS(t *testing.T) {
+	t.Parallel()
 	ds := NewDiagnosticsStore()
 	ds.Update("ups1", map[string]string{"battery.charge": "100"})
 	ds.Update("ups2", map[string]string{"battery.charge": "50"})
 
-	s := NewServer(":0", &mockQuerier{}, []string{"ups1", "ups2"}, ds)
+	s := NewServer(":0", &mockQuerier{}, []string{"ups1", "ups2"}, ds, prometheus.NewRegistry(), nopLogger())
 
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/diagnostics", nil)
@@ -253,6 +263,7 @@ func TestDiagnosticsMultipleUPS(t *testing.T) {
 }
 
 func TestDiagnosticsPollFailurePreservesData(t *testing.T) {
+	t.Parallel()
 	ds := NewDiagnosticsStore()
 	ds.Update("myups", map[string]string{"battery.charge": "100"})
 

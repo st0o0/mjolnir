@@ -31,9 +31,9 @@ golangci-lint run
 - commitlint enforced, release-please for versioning
 - golangci-lint v2, hadolint for Dockerfile
 - All env vars prefixed with `NUT_` (UPS config) or `MJOLNIR_` (future app config)
-- Logging via `log.Printf` with `[mjolnir]` prefix
+- Logging via `log/slog` with structured key-value pairs
 - Metric names prefixed with `mjolnir_`
-- Uses `prometheus.DefaultRegisterer` (NUT exporter pattern)
+- Uses custom `prometheus.NewRegistry()` (passed through DI)
 - Errors wrapped with `fmt.Errorf` and `%w`
 - Config loaded from `os.Getenv` with indexed env var discovery (NUT_UPS_<n>_*, NUT_USER_<n>_*)
 - Passwords resolved: Docker secret > env var > error (no default in multi-user mode)

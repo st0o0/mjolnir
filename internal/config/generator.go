@@ -3,7 +3,7 @@ package config
 import (
 	"fmt"
 	"io"
-	"log"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"sort"
@@ -166,10 +166,10 @@ func generateUpsmonConf(cfg *Config, runDir string) error {
 func generateOrCopy(name, localDir, runDir string, generate func() error) error {
 	mounted := filepath.Join(localDir, name)
 	if _, err := os.Stat(mounted); err == nil {
-		log.Printf("[mjolnir] using mounted %s", name)
+		slog.Info("using mounted config", "file", name)
 		return copyFile(mounted, filepath.Join(runDir, name))
 	}
-	log.Printf("[mjolnir] generating %s from env", name)
+	slog.Info("generating config from env", "file", name)
 	return generate()
 }
 

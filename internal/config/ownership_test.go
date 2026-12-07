@@ -8,6 +8,7 @@ import (
 )
 
 func TestFixOwnership(t *testing.T) {
+	t.Parallel()
 	if _, err := user.Lookup("nut"); err != nil {
 		t.Skip("nut user not available on this system")
 	}
@@ -41,6 +42,7 @@ func TestFixOwnership(t *testing.T) {
 }
 
 func TestFixOwnershipMissingUser(t *testing.T) {
+	t.Parallel()
 	if _, err := user.Lookup("nut"); err == nil {
 		t.Skip("nut user exists, cannot test missing-user path")
 	}

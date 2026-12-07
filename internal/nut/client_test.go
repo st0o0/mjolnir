@@ -88,6 +88,7 @@ func defaultHandler(conn net.Conn) {
 }
 
 func TestListUPS(t *testing.T) {
+	t.Parallel()
 	addr, stop := startMockNUT(t, defaultHandler)
 	defer stop()
 
@@ -111,6 +112,7 @@ func TestListUPS(t *testing.T) {
 }
 
 func TestListVars(t *testing.T) {
+	t.Parallel()
 	addr, stop := startMockNUT(t, defaultHandler)
 	defer stop()
 
@@ -137,6 +139,7 @@ func TestListVars(t *testing.T) {
 }
 
 func TestListVarsUnknownUPS(t *testing.T) {
+	t.Parallel()
 	addr, stop := startMockNUT(t, defaultHandler)
 	defer stop()
 
@@ -158,6 +161,7 @@ func TestListVarsUnknownUPS(t *testing.T) {
 }
 
 func TestGetVar(t *testing.T) {
+	t.Parallel()
 	addr, stop := startMockNUT(t, defaultHandler)
 	defer stop()
 
@@ -174,6 +178,7 @@ func TestGetVar(t *testing.T) {
 }
 
 func TestGetVarUnknown(t *testing.T) {
+	t.Parallel()
 	addr, stop := startMockNUT(t, defaultHandler)
 	defer stop()
 
@@ -195,6 +200,7 @@ func TestGetVarUnknown(t *testing.T) {
 }
 
 func TestCloseIdempotent(t *testing.T) {
+	t.Parallel()
 	addr, stop := startMockNUT(t, defaultHandler)
 	defer stop()
 
@@ -217,6 +223,7 @@ func TestCloseIdempotent(t *testing.T) {
 }
 
 func TestReconnectAfterServerRestart(t *testing.T) {
+	t.Parallel()
 	connCount := 0
 	var mu sync.Mutex
 	var serverConns []net.Conn
@@ -305,6 +312,7 @@ func TestReconnectAfterServerRestart(t *testing.T) {
 }
 
 func TestListUPSEmpty(t *testing.T) {
+	t.Parallel()
 	handler := func(conn net.Conn) {
 		scanner := bufio.NewScanner(conn)
 		for scanner.Scan() {
@@ -336,6 +344,7 @@ func TestListUPSEmpty(t *testing.T) {
 }
 
 func TestListVarsEmptyVars(t *testing.T) {
+	t.Parallel()
 	handler := func(conn net.Conn) {
 		scanner := bufio.NewScanner(conn)
 		for scanner.Scan() {
@@ -367,6 +376,7 @@ func TestListVarsEmptyVars(t *testing.T) {
 }
 
 func TestConnectionRefused(t *testing.T) {
+	t.Parallel()
 	c := Dial("127.0.0.1:1")
 
 	_, err := c.ListUPS()
@@ -376,10 +386,12 @@ func TestConnectionRefused(t *testing.T) {
 }
 
 func TestQuerierInterface(t *testing.T) {
+	t.Parallel()
 	var _ Querier = (*Client)(nil)
 }
 
 func TestParseVarLine(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		line    string
 		ups     string
@@ -410,6 +422,7 @@ func TestParseVarLine(t *testing.T) {
 }
 
 func TestParseUPSLine(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		line   string
 		name   string

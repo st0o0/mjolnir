@@ -7,6 +7,7 @@ import (
 )
 
 func TestEnumGaugeKnownValue(t *testing.T) {
+	t.Parallel()
 	w, _ := newTestWriter(t)
 
 	w.Write("myups", map[string]string{
@@ -24,6 +25,7 @@ func TestEnumGaugeKnownValue(t *testing.T) {
 }
 
 func TestEnumGaugeUnknownValue(t *testing.T) {
+	t.Parallel()
 	w, _ := newTestWriter(t)
 
 	w.Write("myups", map[string]string{
@@ -39,6 +41,7 @@ func TestEnumGaugeUnknownValue(t *testing.T) {
 }
 
 func TestEnumGaugeVariableAbsent(t *testing.T) {
+	t.Parallel()
 	w, reg := newTestWriter(t)
 
 	w.Write("myups", map[string]string{
@@ -63,6 +66,7 @@ func TestEnumGaugeVariableAbsent(t *testing.T) {
 }
 
 func TestEnumGaugeBatteryChargerStatus(t *testing.T) {
+	t.Parallel()
 	w, _ := newTestWriter(t)
 
 	w.Write("myups", map[string]string{
@@ -80,6 +84,7 @@ func TestEnumGaugeBatteryChargerStatus(t *testing.T) {
 }
 
 func TestEnumGaugeInputVoltageStatus(t *testing.T) {
+	t.Parallel()
 	w, _ := newTestWriter(t)
 
 	w.Write("myups", map[string]string{
@@ -97,6 +102,7 @@ func TestEnumGaugeInputVoltageStatus(t *testing.T) {
 }
 
 func TestParseNUTDateFormats(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		input string
 		want  int64
@@ -120,6 +126,7 @@ func TestParseNUTDateFormats(t *testing.T) {
 }
 
 func TestParseNUTDateUnparseable(t *testing.T) {
+	t.Parallel()
 	_, err := parseNUTDate("not set")
 	if err == nil {
 		t.Error("expected error for unparseable date")
@@ -127,6 +134,7 @@ func TestParseNUTDateUnparseable(t *testing.T) {
 }
 
 func TestTimestampGauge(t *testing.T) {
+	t.Parallel()
 	w, _ := newTestWriter(t)
 
 	w.Write("myups", map[string]string{
@@ -140,6 +148,7 @@ func TestTimestampGauge(t *testing.T) {
 }
 
 func TestTimestampGaugeUnparseable(t *testing.T) {
+	t.Parallel()
 	w, reg := newTestWriter(t)
 
 	w.Write("myups", map[string]string{
@@ -164,6 +173,7 @@ func TestTimestampGaugeUnparseable(t *testing.T) {
 }
 
 func TestInfoGaugeInitialValue(t *testing.T) {
+	t.Parallel()
 	w, _ := newTestWriter(t)
 
 	w.Write("myups", map[string]string{
@@ -178,6 +188,7 @@ func TestInfoGaugeInitialValue(t *testing.T) {
 }
 
 func TestInfoGaugeValueChange(t *testing.T) {
+	t.Parallel()
 	w, _ := newTestWriter(t)
 
 	w.Write("myups", map[string]string{
@@ -204,6 +215,7 @@ func TestInfoGaugeValueChange(t *testing.T) {
 }
 
 func TestInfoGaugeIdempotent(t *testing.T) {
+	t.Parallel()
 	w, _ := newTestWriter(t)
 
 	w.Write("myups", map[string]string{"ups.type": "online"})
@@ -216,6 +228,7 @@ func TestInfoGaugeIdempotent(t *testing.T) {
 }
 
 func TestAlarmActive(t *testing.T) {
+	t.Parallel()
 	w, _ := newTestWriter(t)
 
 	w.Write("myups", map[string]string{
@@ -233,6 +246,7 @@ func TestAlarmActive(t *testing.T) {
 }
 
 func TestAlarmClears(t *testing.T) {
+	t.Parallel()
 	w, _ := newTestWriter(t)
 
 	w.Write("myups", map[string]string{
@@ -251,6 +265,7 @@ func TestAlarmClears(t *testing.T) {
 }
 
 func TestAlarmChangesText(t *testing.T) {
+	t.Parallel()
 	w, _ := newTestWriter(t)
 
 	w.Write("myups", map[string]string{
@@ -275,6 +290,7 @@ func TestAlarmChangesText(t *testing.T) {
 }
 
 func TestIntegrationMixedVars(t *testing.T) {
+	t.Parallel()
 	w, reg := newTestWriter(t)
 
 	w.Write("myups", map[string]string{
@@ -341,6 +357,7 @@ func TestIntegrationMixedVars(t *testing.T) {
 }
 
 func TestStringVarsNotInDynamicGauges(t *testing.T) {
+	t.Parallel()
 	w, _ := newTestWriter(t)
 
 	w.Write("myups", map[string]string{

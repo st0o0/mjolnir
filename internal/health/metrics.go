@@ -1,6 +1,8 @@
 package health
 
 import (
+	"fmt"
+	"log/slog"
 	"strconv"
 	"strings"
 	"sync"
@@ -86,6 +88,7 @@ type MetricWriter struct {
 	mu     sync.Mutex
 	gauges map[string]*prometheus.GaugeVec
 	reg    prometheus.Registerer
+	logger *slog.Logger
 
 	statusGauge *prometheus.GaugeVec
 	deviceInfo  *prometheus.GaugeVec
@@ -101,7 +104,7 @@ type MetricWriter struct {
 	prevAlarm      map[string]string
 }
 
-func NewMetricWriter(reg prometheus.Registerer) *MetricWriter {
+func NewMetricWriter(reg prometheus.Registerer, logger *slog.Logger) (*MetricWriter, error) {
 	statusGauge := prometheus.NewGaugeVec(prometheus.GaugeOpts{
 		Name: "mjolnir_ups_status",
 		Help: "UPS status flags: 1=active, 0=inactive",
@@ -164,11 +167,16 @@ func NewMetricWriter(reg prometheus.Registerer) *MetricWriter {
 	for _, g := range infoGauges {
 		toRegister = append(toRegister, g)
 	}
-	reg.MustRegister(toRegister...)
+	for _, c := range toRegister {
+		if err := reg.Register(c); err != nil {
+			return nil, fmt.Errorf("register metric: %w", err)
+		}
+	}
 
 	return &MetricWriter{
 		gauges:          make(map[string]*prometheus.GaugeVec),
 		reg:             reg,
+		logger:          logger,
 		statusGauge:     statusGauge,
 		deviceInfo:      deviceInfo,
 		scrapeError:     scrapeError,
@@ -179,7 +187,7 @@ func NewMetricWriter(reg prometheus.Registerer) *MetricWriter {
 		alarmInfo:       alarmInfo,
 		prevInfoValues:  make(map[string]string),
 		prevAlarm:       make(map[string]string),
-	}
+	}, nil
 }
 
 func (w *MetricWriter) Write(upsName string, vars map[string]string) {
@@ -312,26 +320,32 @@ func (w *MetricWriter) writeDynamicGauges(upsName string, vars map[string]string
 			continue
 		}
 		metricName := varToMetricName(nutVar)
-		gauge := w.getOrCreateGauge(metricName)
+		gauge, ok := w.getOrCreateGauge(metricName)
+		if !ok {
+			continue
+		}
 		gauge.WithLabelValues(upsName).Set(f)
 	}
 }
 
-func (w *MetricWriter) getOrCreateGauge(name string) *prometheus.GaugeVec {
+func (w *MetricWriter) getOrCreateGauge(name string) (*prometheus.GaugeVec, bool) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 
 	if g, ok := w.gauges[name]; ok {
-		return g
+		return g, true
 	}
 
 	g := prometheus.NewGaugeVec(prometheus.GaugeOpts{
 		Name: name,
 		Help: "NUT variable: " + name,
 	}, []string{"ups"})
-	w.reg.MustRegister(g)
+	if err := w.reg.Register(g); err != nil {
+		w.logger.Warn("failed to register metric", "metric", name, "error", err)
+		return nil, false
+	}
 	w.gauges[name] = g
-	return g
+	return g, true
 }
 
 func varToMetricName(nutVar string) string {

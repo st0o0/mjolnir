@@ -1,7 +1,7 @@
 package nut
 
 import (
-	"log"
+	"log/slog"
 	"os"
 	"os/exec"
 )
@@ -10,26 +10,27 @@ type Manager struct {
 	confPath string
 	started  bool
 	upsmon   *exec.Cmd
+	logger   *slog.Logger
 }
 
-func NewManager(confPath string) *Manager {
-	return &Manager{confPath: confPath}
+func NewManager(confPath string, logger *slog.Logger) *Manager {
+	return &Manager{confPath: confPath, logger: logger}
 }
 
 func (m *Manager) Start() error {
 	env := append(os.Environ(), "NUT_CONFPATH="+m.confPath)
 
-	log.Printf("[mjolnir] starting drivers")
+	m.logger.Info("starting drivers")
 	if err := m.run(env, "upsdrvctl", "-u", "root", "start"); err != nil {
 		return err
 	}
 
-	log.Printf("[mjolnir] starting upsd")
+	m.logger.Info("starting upsd")
 	if err := m.run(env, "upsd", "-u", "nut"); err != nil {
 		return err
 	}
 
-	log.Printf("[mjolnir] starting upsmon")
+	m.logger.Info("starting upsmon")
 	cmd := exec.Command("upsmon", "-F")
 	cmd.Env = env
 	cmd.Stdout = os.Stdout
@@ -44,19 +45,19 @@ func (m *Manager) Start() error {
 }
 
 func (m *Manager) Stop() {
-	log.Printf("[mjolnir] shutting down...")
+	m.logger.Info("shutting down")
 
 	if err := m.run(nil, "upsmon", "-c", "stop"); err != nil {
-		log.Printf("[mjolnir] warning: upsmon stop: %v", err)
+		m.logger.Warn("upsmon stop failed", "error", err)
 	}
 	if err := m.run(nil, "upsd", "-c", "stop"); err != nil {
-		log.Printf("[mjolnir] warning: upsd stop: %v", err)
+		m.logger.Warn("upsd stop failed", "error", err)
 	}
 	if err := m.run(nil, "upsdrvctl", "stop"); err != nil {
-		log.Printf("[mjolnir] warning: upsdrvctl stop: %v", err)
+		m.logger.Warn("upsdrvctl stop failed", "error", err)
 	}
 
-	log.Printf("[mjolnir] shutdown complete")
+	m.logger.Info("shutdown complete")
 }
 
 func (m *Manager) Wait() error {

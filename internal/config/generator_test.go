@@ -22,6 +22,7 @@ func testConfig() *Config {
 }
 
 func TestGenerateUpsConf(t *testing.T) {
+	t.Parallel()
 	cfg := testConfig()
 	runDir := t.TempDir()
 
@@ -54,6 +55,7 @@ func TestGenerateUpsConf(t *testing.T) {
 }
 
 func TestGenerateUpsdConf(t *testing.T) {
+	t.Parallel()
 	cfg := testConfig()
 	runDir := t.TempDir()
 	localDir := t.TempDir()
@@ -77,6 +79,7 @@ func TestGenerateUpsdConf(t *testing.T) {
 }
 
 func TestGenerateUpsdUsersSingle(t *testing.T) {
+	t.Parallel()
 	cfg := testConfig()
 	runDir := t.TempDir()
 
@@ -103,6 +106,7 @@ func TestGenerateUpsdUsersSingle(t *testing.T) {
 }
 
 func TestGenerateUpsdUsersMulti(t *testing.T) {
+	t.Parallel()
 	cfg := &Config{
 		Users: []UserConfig{
 			{Name: "monitor", Password: "monpass", Upsmon: "primary"},
@@ -152,6 +156,7 @@ func TestGenerateUpsdUsersMulti(t *testing.T) {
 }
 
 func TestGenerateUpsmonConf(t *testing.T) {
+	t.Parallel()
 	cfg := testConfig()
 	runDir := t.TempDir()
 
@@ -178,6 +183,7 @@ func TestGenerateUpsmonConf(t *testing.T) {
 }
 
 func TestGenerateUpsmonConfSelectsPrimary(t *testing.T) {
+	t.Parallel()
 	cfg := &Config{
 		UPSUnits: []UPSConfig{
 			{Name: "ups1"},
@@ -205,6 +211,7 @@ func TestGenerateUpsmonConfSelectsPrimary(t *testing.T) {
 }
 
 func TestGenerateUpsmonConfNoPrimary(t *testing.T) {
+	t.Parallel()
 	cfg := &Config{
 		UPSUnits: []UPSConfig{{Name: "ups1"}},
 		Users: []UserConfig{
@@ -220,6 +227,7 @@ func TestGenerateUpsmonConfNoPrimary(t *testing.T) {
 }
 
 func TestMountedConfigPassthrough(t *testing.T) {
+	t.Parallel()
 	cfg := testConfig()
 	runDir := t.TempDir()
 	localDir := t.TempDir()
@@ -245,6 +253,7 @@ func TestMountedConfigPassthrough(t *testing.T) {
 }
 
 func TestMountedUpsdUsersPassthrough(t *testing.T) {
+	t.Parallel()
 	cfg := testConfig()
 	runDir := t.TempDir()
 	localDir := t.TempDir()
@@ -272,6 +281,7 @@ func TestMountedUpsdUsersPassthrough(t *testing.T) {
 }
 
 func TestUpsdConfMaxageOverride(t *testing.T) {
+	t.Parallel()
 	cfg := testConfig()
 	cfg.MaxAge = "30"
 	runDir := t.TempDir()
