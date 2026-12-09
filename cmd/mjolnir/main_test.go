@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -28,10 +29,10 @@ func (r *callRecorder) getCalls() []string {
 
 type fakeServer struct {
 	rec   *callRecorder
-	ready bool
+	ready atomic.Bool
 }
 
-func (s *fakeServer) SetReady()                       { s.ready = true; s.rec.record("SetReady") }
+func (s *fakeServer) SetReady()                       { s.ready.Store(true); s.rec.record("SetReady") }
 func (s *fakeServer) Stop(_ context.Context) error     { s.rec.record("Stop:srv"); return nil }
 
 type fakeManager struct{ rec *callRecorder }
@@ -65,11 +66,15 @@ func TestRunLoopGracefulShutdownOrder(t *testing.T) {
 		close(done)
 	}()
 
-	// Give runLoop time to start collector and set ready
-	time.Sleep(50 * time.Millisecond)
-
-	if !srv.ready {
-		t.Error("server should be ready after runLoop starts")
+	// Wait for runLoop to call SetReady
+	deadline := time.After(2 * time.Second)
+	for !srv.ready.Load() {
+		select {
+		case <-deadline:
+			t.Fatal("timed out waiting for SetReady")
+		default:
+			time.Sleep(time.Millisecond)
+		}
 	}
 
 	cancel()
