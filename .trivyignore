@@ -1,4 +1,9 @@
 # DS-0002: "Image user should not be root"
-# mjolnir starts as root for USB device access (upsdrvctl),
-# file ownership changes (chown), then drops to the nut user internally.
+#
+# mjolnir needs a device: the NUT drivers open the UPS under /dev/bus/usb, whose
+# nodes belong to root on the host, so upsdrvctl runs the drivers as root. The
+# supervisor also hands /run/nut to the nut user (chown) and stays root, and it
+# starts upsmon as root. Only upsd is started as the nut user.
+# Rule: an ignore entry is only acceptable for an image that needs a kernel
+# capability or a device, with the reason stated here.
 AVD-DS-0002
